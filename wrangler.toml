@@ -10,4 +10,4 @@ pages_build_output_dir = "."
 # the dashboard-only alternative if you're not using the CLI).
 [[kv_namespaces]]
 binding = "TD_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "a1c8517ed1204e71b808746bd874572e"
