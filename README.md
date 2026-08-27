@@ -66,8 +66,8 @@ Three environment variables control auth. Only one is required:
 | Variable | Required? | Purpose |
 |---|---|---|
 | `SESSION_SECRET` | **Yes** | Signs sign-in tokens. Any long random string. |
-| `TEACHER_ADMIN_USER` | No (defaults to `Palpatine`) | The admin username. |
-| `TEACHER_ADMIN_PASS` | No (defaults to `Order-66`) | The admin password. |
+| `TEACHER_ADMIN_USER` | No (defaults to `P********`) | The admin username. |
+| `TEACHER_ADMIN_PASS` | No (defaults to `O*******`) | The admin password. |
 
 Generate a strong secret and set it (this needs to happen *after* the first
 deploy, since Pages secrets attach to an existing project):
