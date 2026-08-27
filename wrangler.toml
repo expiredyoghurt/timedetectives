@@ -1,0 +1,13 @@
+name = "time-detectives"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "."
+
+# KV namespace used by functions/api/[[path]].js for player accounts,
+# teacher accounts, and class settings. Create it with:
+#   wrangler kv namespace create TD_KV
+# then paste the id it prints in place of "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+# below. See README.md "Backend setup" for the full walkthrough (including
+# the dashboard-only alternative if you're not using the CLI).
+[[kv_namespaces]]
+binding = "TD_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
