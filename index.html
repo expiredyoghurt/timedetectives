@@ -5026,7 +5026,12 @@ function renderSimpleDecision(c){
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.className = 'option-btn'; btn.type = 'button'; btn.textContent = opt.text;
-    btn.addEventListener('click', () => { currentExpireHandler = null; resolveSimpleDecision(c, i); });
+    btn.addEventListener('click', () => {
+      if (list.dataset.locked) return; // guards against a fast double-tap firing two resolutions
+      list.dataset.locked = 'true';
+      currentExpireHandler = null;
+      resolveSimpleDecision(c, i);
+    });
     li.appendChild(btn); list.appendChild(li);
   });
   currentExpireHandler = () => {
@@ -5093,7 +5098,11 @@ function renderResolution(c, opt, alreadyCompleted, pointsAwarded, timedOut, onC
   actions.className = 'case-actions';
   actions.innerHTML = `<button class="btn btn-primary" id="btn-continue-resolution">Continue</button>`;
   body.appendChild(actions);
-  document.getElementById('btn-continue-resolution').addEventListener('click', onContinue);
+  const continueBtn = document.getElementById('btn-continue-resolution');
+  continueBtn.addEventListener('click', () => {
+    continueBtn.disabled = true; // belt-and-braces: stop a double-tap firing the transition twice
+    onContinue();
+  }, { once: true });
 }
 
 // ----- Full (multi-lead) case flow: rendered as a pinned-up evidence board -----
@@ -5159,7 +5168,12 @@ function renderLeadDecision(c, lead){
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.className = 'option-btn'; btn.type = 'button'; btn.textContent = opt.text;
-    btn.addEventListener('click', () => { currentExpireHandler = null; resolveLeadDecision(c, lead, i); });
+    btn.addEventListener('click', () => {
+      if (list.dataset.locked) return;
+      list.dataset.locked = 'true';
+      currentExpireHandler = null;
+      resolveLeadDecision(c, lead, i);
+    });
     li.appendChild(btn); list.appendChild(li);
   });
   currentExpireHandler = () => {
@@ -5195,7 +5209,12 @@ function renderConvergeDecision(c){
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.className = 'option-btn'; btn.type = 'button'; btn.textContent = opt.text;
-    btn.addEventListener('click', () => { currentExpireHandler = null; resolveConvergeDecision(c, i); });
+    btn.addEventListener('click', () => {
+      if (list.dataset.locked) return;
+      list.dataset.locked = 'true';
+      currentExpireHandler = null;
+      resolveConvergeDecision(c, i);
+    });
     li.appendChild(btn); list.appendChild(li);
   });
   currentExpireHandler = () => {
@@ -5231,7 +5250,12 @@ function renderFinalDecision(c){
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.className = 'option-btn'; btn.type = 'button'; btn.textContent = opt.text;
-    btn.addEventListener('click', () => { currentExpireHandler = null; resolveFinalDecision(c, i); });
+    btn.addEventListener('click', () => {
+      if (list.dataset.locked) return;
+      list.dataset.locked = 'true';
+      currentExpireHandler = null;
+      resolveFinalDecision(c, i);
+    });
     li.appendChild(btn); list.appendChild(li);
   });
   currentExpireHandler = () => {
@@ -5251,10 +5275,19 @@ function resolveFinalDecision(c, optionIndex, timedOut){
 // ----- Knowledge check (shared): reasoning-skill questions + content-knowledge questions -----
 function renderKnowledgeCheck(c){
   const body = document.getElementById('case-body');
+  // IMPORTANT: fully clear the case body before rendering, same as every
+  // other screen transition in the case flow. Without this, the previous
+  // screen's "Continue" button (from renderResolution) stayed alive in the
+  // DOM underneath the knowledge check — a stray extra tap on it (easy to
+  // do on a tablet, since the screen auto-scrolls right after that tap)
+  // would silently re-run this function and stack a second, blank copy of
+  // the knowledge check, which looked like it had "relaunched".
+  body.innerHTML = '';
+
   const card = document.createElement('div');
   card.className = 'kc-card';
   card.innerHTML = `<h3 style="font-family:var(--font-display); font-weight:400; margin-top:0;">Knowledge check</h3>
-    <p style="font-size:13px; color:var(--ink-2); margin-top:-6px;">Answer every question below to unlock the button back to your case files.</p>
+    <p style="font-size:13px; color:var(--ink-2); margin-top:-6px;">Answer every question below before you continue.</p>
     <div class="kc-section-label">Reasoning check</div>`;
 
   const totalQuestions = c.knowledgeCheck.length + (c.contentCheck || []).length;
@@ -5310,18 +5343,30 @@ function renderKnowledgeCheck(c){
 
   const actions = document.createElement('div');
   actions.className = 'case-actions';
-  actions.innerHTML = `<button class="btn btn-primary" id="btn-back-to-menu" disabled>Answer all questions to continue</button>`;
+  // The button stays enabled the whole time (rather than HTML-disabled) so
+  // that clicking it early gives pupils an active reminder instead of
+  // silently doing nothing, which was confusing/looked broken.
+  actions.innerHTML = `<button class="btn btn-primary" id="btn-back-to-menu">Continue</button>
+    <p class="kc-reminder" id="kc-reminder" style="display:none; color:var(--tier-passive, #a5751f); font-weight:600; margin-top:8px;"></p>`;
   body.appendChild(actions);
 
   const backBtn = document.getElementById('btn-back-to-menu');
+  const reminder = document.getElementById('kc-reminder');
   function updateBackButtonState(){
     if (answeredCount >= totalQuestions){
-      backBtn.disabled = false;
       backBtn.textContent = 'Back to case files';
+      reminder.style.display = 'none';
     }
   }
   backBtn.addEventListener('click', () => {
-    if (backBtn.disabled) return;
+    if (answeredCount < totalQuestions){
+      const remaining = totalQuestions - answeredCount;
+      reminder.textContent = `Please answer ${remaining === 1 ? 'the last question' : `all ${remaining} remaining questions`} before moving on.`;
+      reminder.style.display = 'block';
+      const nextUnanswered = [...card.querySelectorAll('.kc-q')].find(q => !q.querySelector('div[data-answered]'));
+      if (nextUnanswered) nextUnanswered.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     clearCaseTimer();
     renderMenu();
     showScreen('screen-menu');
@@ -5544,7 +5589,10 @@ document.addEventListener('keydown', (e) => {
     document.getElementById('customize-overlay').classList.remove('active');
     document.getElementById('leaderboard-overlay').classList.remove('active');
     document.getElementById('atlas-overlay').classList.remove('active');
-    document.getElementById('checkpoint-overlay').classList.remove('active');
+    if (document.getElementById('checkpoint-overlay').classList.contains('active')){
+      document.getElementById('checkpoint-overlay').classList.remove('active');
+      renderMenu(); // matches the X-button/backdrop-click behaviour: refresh the checkpoint banner
+    }
   }
 });
 
